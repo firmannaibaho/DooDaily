@@ -19,7 +19,7 @@ import { supabaseAdmin } from "./supabase";
  */
 export const UPLOAD_BUCKET = process.env.SUPABASE_UPLOAD_BUCKET?.trim() || "uploads";
 
-export type UploadFolder = "bukti" | "referensi" | "testimoni";
+export type UploadFolder = "bukti" | "referensi" | "testimoni" | "hasil";
 
 const LOCAL_ROOT = path.join(process.cwd(), "public", "uploads");
 

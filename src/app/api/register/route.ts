@@ -2,13 +2,38 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { userQueries } from "@/lib/db";
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export async function POST(req: Request) {
   try {
-    const { name, email, password } = await req.json();
+    const payload = (await req.json().catch(() => null)) as {
+      name?: unknown;
+      email?: unknown;
+      password?: unknown;
+    } | null;
+
+    const name = typeof payload?.name === "string" ? payload.name.trim() : "";
+    const email =
+      typeof payload?.email === "string" ? payload.email.trim().toLowerCase() : "";
+    const password = typeof payload?.password === "string" ? payload.password : "";
 
     if (!name || !email || !password) {
       return NextResponse.json(
         { message: "Semua field wajib diisi" },
+        { status: 400 }
+      );
+    }
+
+    if (name.length > 100) {
+      return NextResponse.json(
+        { message: "Nama maksimal 100 karakter" },
+        { status: 400 }
+      );
+    }
+
+    if (!EMAIL_RE.test(email) || email.length > 160) {
+      return NextResponse.json(
+        { message: "Format email tidak valid" },
         { status: 400 }
       );
     }

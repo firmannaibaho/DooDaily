@@ -21,6 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import { AdminOrderChatButton } from "@/components/chat/AdminOrderChatButton";
 import { KeychainQrPanel } from "@/components/keychain/KeychainQrPanel";
+import { uploadPublicUrl } from "@/lib/order-types";
 
 interface OrderItem {
   productId?: number;
@@ -64,14 +65,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 /** URL gambar bukti bayar — mendukung path Storage maupun data lama. */
 function proofUrl(value?: string): string {
-  if (!value) return "";
-  if (/^https?:\/\//i.test(value) || value.startsWith("data:") || value.startsWith("/")) {
-    return value;
-  }
-  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
-  const bucket = process.env.NEXT_PUBLIC_UPLOAD_BUCKET || "uploads";
-  const path = value.includes("/") ? value : `bukti/${value.split("/").pop()}`;
-  return base ? `${base}/storage/v1/object/public/${bucket}/${path}` : `/uploads/${path}`;
+  return uploadPublicUrl(value, "bukti");
 }
 
 export default function AdminOrderDetailPage() {
@@ -82,6 +76,9 @@ export default function AdminOrderDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [adminNotes, setAdminNotes] = useState("");
+  const [resultUploading, setResultUploading] = useState(false);
+  const [resultFeedback, setResultFeedback] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -94,6 +91,7 @@ export default function AdminOrderDetailPage() {
           setError(data?.message || "Pesanan tidak dapat dimuat.");
         } else {
           setOrder(data.order);
+          setAdminNotes(data.order.admin_notes || "");
         }
       } catch {
         if (!cancelled) setError("Tidak dapat menghubungi server.");
@@ -110,7 +108,7 @@ export default function AdminOrderDetailPage() {
     if (!order) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/orders/${order.order_id}`, {
+      const res = await fetch(`/api/orders/${encodeURIComponent(order.order_id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ order_id: order.order_id, status: newStatus }),
@@ -118,6 +116,59 @@ export default function AdminOrderDetailPage() {
       if (res.ok) setOrder({ ...order, status: newStatus });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleUploadResult = async (file: File) => {
+    if (!order) return;
+    setResultUploading(true);
+    setResultFeedback("");
+    try {
+      const fd = new FormData();
+      fd.append("image", file);
+      fd.append("admin_notes", adminNotes);
+      const res = await fetch(`/api/orders/${encodeURIComponent(order.order_id)}/hasil`, {
+        method: "POST",
+        body: fd,
+      });
+      const data = (await res.json().catch(() => null)) as {
+        message?: string;
+        result_image?: string;
+        admin_notes?: string;
+      } | null;
+      if (!res.ok || !data?.result_image) {
+        setResultFeedback(data?.message || "Gagal mengunggah foto hasil jadi.");
+        return;
+      }
+      setOrder({
+        ...order,
+        result_image: data.result_image,
+        admin_notes: data.admin_notes ?? adminNotes,
+      });
+      setResultFeedback("Foto hasil jadi berhasil diunggah.");
+    } finally {
+      setResultUploading(false);
+    }
+  };
+
+  const handleSaveNotes = async () => {
+    if (!order) return;
+    setResultUploading(true);
+    setResultFeedback("");
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(order.order_id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order_id: order.order_id, admin_notes: adminNotes }),
+      });
+      if (res.ok) {
+        setOrder({ ...order, admin_notes: adminNotes });
+        setResultFeedback("Catatan admin tersimpan.");
+      } else {
+        setResultFeedback("Gagal menyimpan catatan admin.");
+      }
+    } finally {
+      setResultUploading(false);
     }
   };
 
@@ -299,6 +350,64 @@ export default function AdminOrderDetailPage() {
 
       {/* Kode QR Keychain untuk dicetak */}
       <KeychainQrPanel orderId={order.order_id} mode="admin" />
+
+      {/* Foto Hasil Jadi & Catatan Admin */}
+      <div className="bg-white rounded-3xl border-2 border-brand-blue-light p-6 md:p-8 shadow-sm mb-6 space-y-4">
+        <h2 className="font-bold text-lg text-brand-blue flex items-center gap-2">
+          <Camera className="w-5 h-5" /> Foto Hasil Jadi untuk Pembeli
+        </h2>
+        <div className="flex flex-col md:flex-row gap-4 items-start">
+          <div className="flex-1 w-full space-y-3">
+            <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-blue-light/40 hover:bg-brand-blue-light/70 text-brand-blue text-xs font-bold cursor-pointer transition-colors">
+              <Camera className="w-4 h-4" />
+              {resultUploading ? "Mengunggah..." : "Unggah Foto Hasil Jadi (JPG/PNG/WEBP)"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                disabled={resultUploading}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) void handleUploadResult(f);
+                }}
+              />
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={adminNotes}
+                onChange={(e) => setAdminNotes(e.target.value)}
+                placeholder="Catatan singkat untuk pembeli (opsional)"
+                className="flex-1 h-10 px-3.5 rounded-xl border border-gray-200 focus:border-brand-blue focus:outline-none text-xs font-medium"
+              />
+              <Button
+                type="button"
+                size="sm"
+                disabled={resultUploading}
+                onClick={handleSaveNotes}
+                className="h-10 rounded-xl px-4 text-xs font-bold"
+              >
+                Simpan Catatan
+              </Button>
+            </div>
+            {resultFeedback && (
+              <p className="text-xs font-bold text-brand-blue">{resultFeedback}</p>
+            )}
+          </div>
+
+          {order.result_image && (
+            <div className="w-full md:w-44 h-32 rounded-2xl overflow-hidden border-2 border-brand-blue-light bg-[#FFFBF2] shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element -- URL dinamis Storage/legacy */}
+              <img
+                src={uploadPublicUrl(order.result_image, "hasil")}
+                alt="Hasil jadi keychain"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Aksi */}
       <div className="bg-white rounded-3xl border-2 border-brand-blue-light p-6 md:p-8 shadow-sm">

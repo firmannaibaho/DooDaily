@@ -262,7 +262,7 @@ export default function MyOrdersPage() {
                     <div className="w-full md:w-36 h-36 rounded-xl overflow-hidden relative border-2 border-white shadow-sm shrink-0 bg-white">
                       {/* eslint-disable-next-line @next/next/no-img-element -- URL dinamis (data URI / Storage), bukan aset statis */}
                       <img
-                        src={order.result_image}
+                        src={uploadPublicUrl(order.result_image, "hasil")}
                         alt="Hasil Jadi Keychain Kamu"
                         className="w-full h-full object-cover"
                         onError={(e) => {

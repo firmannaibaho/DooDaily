@@ -1,14 +1,37 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { FloatingElement } from "@/components/stickers/FloatingElement";
 import { Star } from "@/components/stickers/Decorations";
 import { Instagram, Twitter, Facebook } from "@/components/stickers/SocialIcons";
-import { Mail, Clock } from "lucide-react";
+import { Mail, Clock, CheckCircle2, MessageCircle } from "lucide-react";
 import { SOCIAL_LINKS } from "@/lib/social";
+import { openChatWidget } from "@/components/chat/chat-bus";
 
 export default function ContactPage() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!name.trim() || !email.trim() || !message.trim()) {
+      setError("Nama, email, dan pesan wajib diisi.");
+      return;
+    }
+
+    const mailSubject = subject.trim() || `Pesan dari ${name.trim()} — Doodaily Art`;
+    const mailBody = `Nama: ${name.trim()}\nEmail: ${email.trim()}\n\n${message.trim()}`;
+    const mailtoUrl = `mailto:hello@doodaily.art?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(mailBody)}`;
+    window.location.href = mailtoUrl;
+    setSent(true);
+  };
+
   return (
     <div className="container mx-auto px-4 py-12 max-w-5xl min-h-[80vh]">
       <div className="text-center mb-16 relative">
@@ -30,23 +53,29 @@ export default function ContactPage() {
           <h2 className="font-display text-2xl text-brand-blue mb-6">
             Send Us a Message
           </h2>
-          <form className="space-y-5">
+          <form className="space-y-5" onSubmit={handleSubmit}>
             <div>
               <label className="text-sm font-bold text-foreground/70 mb-1 block">
-                Your Name
+                Your Name <span className="text-red-400">*</span>
               </label>
               <input
                 type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Doodaily Fan"
                 className="w-full h-12 px-5 rounded-full border-2 border-brand-blue-light focus:border-brand-blue focus:outline-none font-medium bg-[#FFFBF2]"
               />
             </div>
             <div>
               <label className="text-sm font-bold text-foreground/70 mb-1 block">
-                Email
+                Email <span className="text-red-400">*</span>
               </label>
               <input
                 type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
                 className="w-full h-12 px-5 rounded-full border-2 border-brand-blue-light focus:border-brand-blue focus:outline-none font-medium bg-[#FFFBF2]"
               />
@@ -57,22 +86,45 @@ export default function ContactPage() {
               </label>
               <input
                 type="text"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
                 placeholder="Custom Order / Question / Just Saying Hi"
                 className="w-full h-12 px-5 rounded-full border-2 border-brand-blue-light focus:border-brand-blue focus:outline-none font-medium bg-[#FFFBF2]"
               />
             </div>
             <div>
               <label className="text-sm font-bold text-foreground/70 mb-1 block">
-                Message
+                Message <span className="text-red-400">*</span>
               </label>
               <textarea
                 rows={5}
+                required
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
                 placeholder="Tell us what's on your mind..."
                 className="w-full p-5 rounded-3xl border-2 border-brand-blue-light focus:border-brand-blue focus:outline-none font-medium bg-[#FFFBF2] resize-none"
               ></textarea>
             </div>
+            {error && (
+              <p className="text-sm font-bold text-red-600">{error}</p>
+            )}
+            {sent && (
+              <div className="rounded-2xl bg-green-50 border border-green-200 px-4 py-3 text-xs font-bold text-green-700 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                Aplikasi email dibuka dengan pesanmu. Ingin respons lebih cepat? Pakai tombol Chat Admin di bawah.
+              </div>
+            )}
             <Button type="submit" size="lg" className="w-full rounded-full h-14">
               Send Message ✨
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={() => openChatWidget({ kind: "general" })}
+              className="w-full rounded-full h-12 gap-2"
+            >
+              <MessageCircle className="w-4 h-4" /> Chat Langsung dengan Admin
             </Button>
           </form>
         </div>

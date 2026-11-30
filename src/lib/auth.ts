@@ -45,13 +45,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
-        const user = await userQueries.findByEmail(credentials.email as string);
+        const rawEmail = typeof credentials?.email === "string" ? credentials.email.trim().toLowerCase() : "";
+        const rawPassword = typeof credentials?.password === "string" ? credentials.password : "";
+        if (!rawEmail || !rawPassword) return null;
+        const user = await userQueries.findByEmail(rawEmail);
         if (!user) return null;
-        const isValid = await bcrypt.compare(
-          credentials.password as string,
-          user.password
-        );
+        const isValid = await bcrypt.compare(rawPassword, user.password);
         if (!isValid) return null;
         return {
           id: user.id.toString(),

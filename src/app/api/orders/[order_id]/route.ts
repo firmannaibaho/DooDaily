@@ -52,22 +52,42 @@ export async function GET(
   return NextResponse.json({ order });
 }
 
-export async function PATCH(request: Request) {
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ order_id: string }> }
+) {
   const session = await auth();
   const patchUser = session?.user as { role?: string | null } | undefined;
   if (!session?.user || patchUser?.role !== "admin") {
     return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   }
 
-  const data = await request.json();
-  const { order_id, status, result_image, admin_notes } = data;
+  const { order_id: paramOrderId } = await params;
+  const data = (await request.json().catch(() => null)) as {
+    order_id?: string;
+    status?: string;
+    result_image?: string;
+    admin_notes?: string;
+  } | null;
 
+  if (!data) {
+    return NextResponse.json({ message: "Body JSON tidak valid" }, { status: 400 });
+  }
+
+  const order_id = (paramOrderId || data.order_id || "").trim();
   if (!order_id) {
     return NextResponse.json({ message: "Missing order_id" }, { status: 400 });
   }
 
+  const existing = await orderQueries.findByOrderId(order_id);
+  if (!existing) {
+    return NextResponse.json({ message: "Pesanan tidak ditemukan" }, { status: 404 });
+  }
+
+  const { status, result_image, admin_notes } = data;
+
   // Update status jika dikirim
-  if (status) {
+  if (status !== undefined) {
     const validStatuses = ["pending", "confirmed", "processing", "shipped", "done", "cancelled"];
     if (!validStatuses.includes(status)) {
       return NextResponse.json({ message: "Invalid status" }, { status: 400 });
@@ -75,16 +95,21 @@ export async function PATCH(request: Request) {
     await orderQueries.updateStatus(status, order_id);
   }
 
-  // Update foto hasil custom / catatan admin jika ada
+  // Update foto hasil custom / catatan admin tanpa menimpa field yang tidak dikirim
+  const nextResultImage =
+    result_image !== undefined ? String(result_image).trim() : existing.result_image ?? "";
+  const nextAdminNotes =
+    admin_notes !== undefined ? String(admin_notes).trim() : existing.admin_notes ?? "";
+
   if (result_image !== undefined || admin_notes !== undefined) {
-    await orderQueries.updateResult(order_id, result_image || "", admin_notes || "");
+    await orderQueries.updateResult(order_id, nextResultImage, nextAdminNotes);
   }
 
   return NextResponse.json({
     message: "Pesanan berhasil diperbarui",
     order_id,
-    status,
-    result_image,
-    admin_notes,
+    status: status ?? existing.status,
+    result_image: nextResultImage,
+    admin_notes: nextAdminNotes,
   });
 }

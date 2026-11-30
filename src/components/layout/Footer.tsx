@@ -124,6 +124,14 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/testimoni"
+                  className="hover:text-brand-orange hover:underline decoration-wavy"
+                >
+                  Testimoni
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/links"
                   className="hover:text-brand-orange hover:underline decoration-wavy"
                 >

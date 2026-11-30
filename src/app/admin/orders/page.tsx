@@ -124,11 +124,15 @@ export default function AdminOrdersPage() {
   const updateStatus = async (orderId: string, newStatus: string) => {
     setUpdating(orderId);
     try {
-      await fetch(`/api/orders/${orderId}`, {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ order_id: orderId, status: newStatus }),
       });
+      if (!res.ok) {
+        alert("Gagal memperbarui status pesanan.");
+        return;
+      }
       setOrders((prev) =>
         prev.map((o) =>
           o.order_id === orderId ? { ...o, status: newStatus } : o
@@ -136,8 +140,51 @@ export default function AdminOrdersPage() {
       );
     } catch (error) {
       console.error(error);
+      alert("Terjadi kesalahan saat memperbarui status.");
     } finally {
       setUpdating(null);
+    }
+  };
+
+  const handleUploadResultFile = async (orderId: string, file: File) => {
+    setSavingProof(orderId);
+    const notes = editProof[orderId]?.notes || "";
+    try {
+      const fd = new FormData();
+      fd.append("image", file);
+      fd.append("admin_notes", notes);
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/hasil`, {
+        method: "POST",
+        body: fd,
+      });
+      const data = (await res.json().catch(() => null)) as {
+        message?: string;
+        result_image?: string;
+        admin_notes?: string;
+      } | null;
+      if (!res.ok || !data?.result_image) {
+        alert(data?.message || "Gagal mengunggah foto hasil jadi.");
+        return;
+      }
+      const nextImage = data.result_image;
+      const nextNotes = data.admin_notes ?? notes;
+      setEditProof((prev) => ({
+        ...prev,
+        [orderId]: { image: nextImage, notes: nextNotes },
+      }));
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.order_id === orderId
+            ? { ...o, result_image: nextImage, admin_notes: nextNotes }
+            : o
+        )
+      );
+      alert("Foto hasil jadi berhasil diunggah ke Storage & ditampilkan ke pembeli! ✨");
+    } catch (err) {
+      console.error(err);
+      alert("Terjadi kesalahan saat mengunggah foto.");
+    } finally {
+      setSavingProof(null);
     }
   };
 
@@ -550,9 +597,29 @@ export default function AdminOrdersPage() {
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
                         <div className="space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-white border border-brand-blue/40 text-brand-blue hover:bg-brand-blue-light/30 text-xs font-bold cursor-pointer transition-colors">
+                              <Camera className="w-3.5 h-3.5" />
+                              Unggah File Foto (JPG/PNG/WEBP)
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp,image/gif"
+                                className="hidden"
+                                disabled={savingProof === order.order_id}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  e.target.value = "";
+                                  if (f) void handleUploadResultFile(order.order_id, f);
+                                }}
+                              />
+                            </label>
+                            <span className="text-[11px] text-foreground/45 font-medium">
+                              atau tempel URL di bawah
+                            </span>
+                          </div>
                           <input
-                            type="url"
-                            placeholder="URL Foto Hasil Jadi (misal: /catalog/study-work-keychain.jpg atau link gambar)"
+                            type="text"
+                            placeholder="Path Storage / URL Foto Hasil Jadi"
                             value={currentProof.image}
                             onChange={(e) =>
                               setEditProof((prev) => ({
@@ -596,7 +663,7 @@ export default function AdminOrdersPage() {
                           <div className="relative h-28 w-full md:w-48 rounded-xl overflow-hidden border-2 border-brand-blue/20 bg-white flex items-center justify-center">
                             {/* eslint-disable-next-line @next/next/no-img-element -- URL dinamis (data URI / Storage), bukan aset statis */}
                             <img
-                              src={currentProof.image}
+                              src={uploadPublicUrl(currentProof.image, "hasil")}
                               alt="Preview Hasil Custom"
                               className="w-full h-full object-cover"
                               onError={(e) => {

@@ -67,7 +67,7 @@ export function parseOrderItems(itemsJson: string | undefined): OrderItem[] {
  */
 export function uploadPublicUrl(
   value: string | undefined,
-  folder: "bukti" | "referensi" | "testimoni"
+  folder: "bukti" | "referensi" | "testimoni" | "hasil"
 ): string {
   if (!value) return "";
   if (/^https?:\/\//i.test(value) || value.startsWith("data:") || value.startsWith("/")) {

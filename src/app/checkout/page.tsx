@@ -195,8 +195,13 @@ function CheckoutForm({
   const [qrMode, setQrMode] = useState<"none" | "per_unit" | "per_order">("none");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [qrWarning, setQrWarning] = useState<string | null>(null);
   /** order_id pesanan yang baru dibuat; dipakai di step 3 (unggah bukti). */
   const [orderId, setOrderId] = useState("");
+
+  const bankName = process.env.NEXT_PUBLIC_BANK_NAME?.trim() || "BCA";
+  const bankAccount = process.env.NEXT_PUBLIC_BANK_ACCOUNT?.trim() || "";
+  const bankHolder = process.env.NEXT_PUBLIC_BANK_HOLDER?.trim() || "Doodaily Art";
   /** Berkas bukti pembayaran yang dipilih user di step 3. */
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState("");
@@ -313,7 +318,7 @@ function CheckoutForm({
       });
 
       const data = (await response.json().catch(() => null)) as
-        | { order_id?: string; message?: string }
+        | { order_id?: string; message?: string; qr_warning?: string }
         | null;
 
       if (!response.ok || !data?.order_id) {
@@ -333,6 +338,7 @@ function CheckoutForm({
       }
 
       createdId = data.order_id;
+      setQrWarning(data.qr_warning ?? null);
     } catch (error) {
       const timedOut = error instanceof Error && error.name === "TimeoutError";
       setSubmitError(
@@ -921,10 +927,20 @@ function CheckoutForm({
                   <p className="text-xs font-bold text-foreground/50 mb-2 uppercase tracking-widest">
                     Rekening Tujuan
                   </p>
-                  <p className="font-bold text-foreground">BCA — 1234567890</p>
-                  <p className="text-sm text-foreground/70 font-medium">
-                    a.n. Doodaily Art
-                  </p>
+                  {bankAccount ? (
+                    <>
+                      <p className="font-bold text-foreground">
+                        {bankName} — {bankAccount}
+                      </p>
+                      <p className="text-sm text-foreground/70 font-medium">
+                        a.n. {bankHolder}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm font-medium text-foreground/75">
+                      Nomor rekening akan dikonfirmasi admin melalui fitur Chat setelah pesanan dibuat (atau gunakan pembayaran QRIS).
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -989,6 +1005,12 @@ function CheckoutForm({
 
           {step === 3 && (
             <div className="space-y-5">
+              {qrWarning && (
+                <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-800 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{qrWarning}</span>
+                </div>
+              )}
               <div className="rounded-2xl bg-brand-blue-light/20 border border-brand-blue-light p-4">
                 <p className="text-xs font-bold text-foreground/50 uppercase tracking-widest mb-1">
                   ID Pesanan
@@ -1029,8 +1051,20 @@ function CheckoutForm({
                   <p className="text-xs font-bold text-foreground/50 uppercase tracking-widest mb-2">
                     Rekening Tujuan
                   </p>
-                  <p className="font-bold text-foreground">BCA — 1234567890</p>
-                  <p className="text-sm text-foreground/70 font-medium">a.n. Doodaily Art</p>
+                  {bankAccount ? (
+                    <>
+                      <p className="font-bold text-foreground">
+                        {bankName} — {bankAccount}
+                      </p>
+                      <p className="text-sm text-foreground/70 font-medium">
+                        a.n. {bankHolder}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-foreground/75 font-medium">
+                      Hubungi admin melalui Chat untuk mendapatkan nomor rekening transfer tujuan.
+                    </p>
+                  )}
                   <p className="text-sm text-foreground/70 font-medium mt-2">
                     Nominal:{" "}
                     <strong className="text-brand-blue">
