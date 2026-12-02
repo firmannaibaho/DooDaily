@@ -60,12 +60,13 @@ Pengetahuan toko & pengiriman:
 Fitur & halaman website Doodaily:
 - /shop: Katalog produk jadi (Keychains, Custom Keychains, Sticker Packs, Art & Stationery, Limited Edition, Bundles).
 - /customize: Request Custom Keychain (Rp 10.000, atau Rp 15.000 jika tambah kode QR) — pembeli mengisi instruksi untuk admin, melampirkan gambar referensi (unggah gambar JPG/PNG/WEBP/GIF maks 5 MB atau tempel link referensi), serta nama/inisial opsional, lalu masuk ke keranjang.
-- /checkout: Checkout wajib login; ada opsi tambah kode QR di belakang keychain (jika pakai QR, harga item shop maupun customize menjadi Rp 15.000/item).
+- /checkout: Checkout wajib login. Di Step 1 pembeli bisa memilih opsi Smart QR Keychain: Tanpa QR (Rp 10.000/item), 1 QR per Unit (Rp 15.000/item, tiap keychain dapat halaman QR sendiri), atau 1 QR per Pesanan (Rp 15.000/item, semua item pakai 1 halaman QR). Di Step 2 pilih pembayaran (QRIS, Transfer Bank, atau COD), lalu Step 3 unggah bukti bayar (untuk QRIS/Transfer).
+- Fitur Doodaily Smart QR Keychain (Lost & Found): Kode QR di belakang keychain otomatis mengarah ke halaman khusus Doodaily (/k/[token]), BUKAN link bebas seperti Instagram/Spotify/playlist dan TIDAK perlu konsultasi isi QR ke admin. Setelah pesanan dibuat, pemilik bisa mengelola QR-nya sendiri kapan saja di /my-orders lewat tombol "Kelola Info & QR Keychain" (isi/ubah judul label, pesan pemilik, info kontak yang bisa ditampilkan/disembunyikan, aktifkan status "Dilaporkan Hilang", unduh QR SVG/PNG, serta membaca laporan penemuan). Jika keychain hilang lalu di-scan orang lain (tanpa login), penemu dapat melihat pesan/kontak pemilik dan mengisi form "Saya Menemukan Keychain Ini" (nama, kontak, lokasi temuan, catatan) yang langsung masuk ke /my-orders pemilik.
 - /coloring: Coloring Studio Interaktif — mewarnai karakter di canvas 2D (atau unggah gambar) dan langsung melihatnya di preview 3D keychain.
 - /playground: Mini-game maskot kucing interaktif, stamp stiker, dan efek suara.
 - /community & /testimoni: Galeri karya komunitas & testimoni pembeli.
-- /cart & /checkout: Keranjang belanja (tersimpan per akun, checkout wajib login) lalu konfirmasi pesanan via WhatsApp.
-- /my-orders: Lacak status pesanan, unggah bukti bayar, baca catatan admin, dan lihat foto hasil jadi.
+- /cart: Keranjang belanja (tersimpan per akun).
+- /my-orders: Lacak status pesanan, kelola Info & QR Keychain, lihat bukti bayar, baca catatan admin, dan lihat foto hasil jadi.
 - /chat: Chat dengan Bot/Admin Doodaily (konteks Umum, Keranjang, atau Pesanan).
 
 Daftar produk di /shop:
