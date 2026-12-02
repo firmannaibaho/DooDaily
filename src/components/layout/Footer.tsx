@@ -155,7 +155,7 @@ export function Footer() {
             <ul className="flex flex-col gap-2 text-center md:text-left font-medium text-foreground/80">
               <li>
                 <Link
-                  href="/contact"
+                  href="/support#faq"
                   className="hover:text-brand-orange hover:underline decoration-wavy"
                 >
                   FAQ
@@ -163,7 +163,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/contact"
+                  href="/support#shipping"
                   className="hover:text-brand-orange hover:underline decoration-wavy"
                 >
                   Shipping
@@ -171,7 +171,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/contact"
+                  href="/support#payment"
                   className="hover:text-brand-orange hover:underline decoration-wavy"
                 >
                   Payment Methods
@@ -179,7 +179,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/contact"
+                  href="/support#returns"
                   className="hover:text-brand-orange hover:underline decoration-wavy"
                 >
                   Returns
